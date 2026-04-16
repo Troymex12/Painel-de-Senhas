@@ -1,0 +1,52 @@
+<div class="selection-wrapper">
+  <!-- Dynamic BG removido para visual Flat -->
+
+  <div class="selection-container">
+    <div class="selection-card glass-effect">
+      <div class="selection-header">
+        <h2>Seleção do Setor</h2>
+        <p>Escolha o setor para iniciar o painel</p>
+      </div>
+
+      <div class="selection-content">
+        <div class="error-message" *ngIf="errorMessage" [@fadeIn]>
+          <mat-icon>error_outline</mat-icon>
+          <span>{{ errorMessage }}</span>
+        </div>
+
+        <form [formGroup]="departmentForm" (ngSubmit)="onSubmit()" class="selection-form">
+          <div class="form-group">
+            <label for="department">Setor</label>
+            <div class="input-wrapper">
+              <mat-icon>business</mat-icon>
+              <select id="department" formControlName="department" [disabled]="loadingDepartments">
+                <option value="">{{ loadingDepartments ? 'Carregando setores...' : 'Escolha um setor...' }}</option>
+                <option *ngFor="let department of departments" [value]="department.id">
+                  {{ department.description }}
+                </option>
+              </select>
+              <mat-icon class="select-indicator">expand_more</mat-icon>
+            </div>
+          </div>
+
+          <div class="selection-actions">
+            <button type="submit" class="submit-btn"
+              [disabled]="loading || departmentForm.invalid || loadingDepartments" [class.is-loading]="loading">
+              <span *ngIf="!loading">Abrir Painel</span>
+              <div class="spinner" *ngIf="loading"></div>
+              <mat-icon *ngIf="!loading">dashboard</mat-icon>
+            </button>
+            <button type="button" class="secondary-btn" (click)="logout()">
+              <mat-icon>logout</mat-icon>
+              <span>Sair</span>
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div class="selection-footer">
+        <p>{{ footerText }}</p>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,133 @@
+<div class="panel-wrapper">
+  <div class="status-bar" *ngIf="!currentTicket">
+    <div class="offline-indicator">
+      <div class="dot"></div>
+      Conectando ao servidor...
+    </div>
+  </div>
+
+  <header class="panel-header">
+    <div class="header-left">
+      <div class="brand-logo">
+        <img src="coe.png" alt="COE Logo">
+      </div>
+    </div>
+
+    <div class="header-title">
+      <h1 class="sept-name">Painel de Chamada</h1>
+      <div class="department-container">
+        <button class="department-selector-btn" (click)="toggleDepartmentSelector()"
+          [class.active]="showDepartmentSelector">
+          <div class="separator-dot"></div>
+          <span>{{ departmentName }}</span>
+          <mat-icon>{{ showDepartmentSelector ? 'expand_less' : 'expand_more' }}</mat-icon>
+        </button>
+
+        <!-- Dropdown de Setores -->
+        <div class="dropdown-menu" *ngIf="showDepartmentSelector">
+          <div class="dropdown-header">Escolha o Setor</div>
+          <div class="dropdown-list">
+            <button *ngFor="let dept of departments" (click)="changeDepartment(dept)"
+              [class.current]="dept.id === departmentId" class="dropdown-item">
+              <mat-icon *ngIf="dept.id === departmentId">check</mat-icon>
+              {{ dept.description }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <div class="clock-display">
+        <div class="connection-led" [class]="connectionStatus" [title]="'Status Servidor: ' + connectionStatus"></div>
+        <mat-icon>schedule</mat-icon>
+        <span class="digital-clock">{{ currentTime }}</span>
+      </div>
+      <div class="service-tag">
+        <mat-icon>token</mat-icon>
+        <span>{{ serviceName }}</span>
+      </div>
+      <div class="header-actions">
+        <button class="action-btn" (click)="toggleVoice()" [title]="voiceEnabled ? 'Desativar Voz' : 'Ativar Voz'">
+          <mat-icon>{{ voiceEnabled ? 'volume_up' : 'volume_off' }}</mat-icon>
+        </button>
+        <button class="action-btn" (click)="toggleFullscreen()" title="Tela Cheia">
+          <mat-icon>fullscreen</mat-icon>
+        </button>
+        <button class="action-btn logout" (click)="logout()" title="Sair">
+          <mat-icon>logout</mat-icon>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="panel-main">
+    <div class="main-grid">
+      <!-- SENHA ATUAL -->
+      <section class="ticket-display eco-card">
+        <div class="display-header">
+          <div class="label-group">
+            <span class="display-label">SENHA ATUAL</span>
+          </div>
+          <div class="audio-indicator" *ngIf="currentTicket">
+            <mat-icon>volume_up</mat-icon>
+          </div>
+        </div>
+
+        <div class="display-body">
+          <div class="ticket-box" [class.new-call]="isBlinking">
+            <div class="ticket-code-large" [@ticketAnimation]>
+              {{ currentTicket?.ticketCode || '---' }}
+            </div>
+          </div>
+        </div>
+
+        <div class="display-footer">
+          <div class="info-block">
+            <span class="info-label">LOCAL</span>
+            <div class="info-value">
+              {{ currentTicket?.localName || '---' }}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- HISTÓRICO -->
+      <aside class="history-panel eco-card">
+        <div class="history-header">
+          <span>Últimas Chamadas</span>
+        </div>
+
+        <div class="history-list">
+          <div class="history-item" *ngFor="let call of latestCalls; trackBy: trackByTicketCode" [@itemFadeIn]>
+            <div class="history-left">
+              <span class="history-ticket">{{ call.ticketCode }}</span>
+              <span class="history-local">{{ call.localName }}</span>
+            </div>
+            <div class="history-right">
+              <mat-icon>schedule</mat-icon>
+              <span>{{ call.timestamp || 'Agora' }}</span>
+            </div>
+          </div>
+
+          <div class="empty-history" *ngIf="latestCalls.length === 0">
+            <mat-icon>hourglass_empty</mat-icon>
+            <p>Nenhuma chamada anterior</p>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="panel-footer">
+    <div class="footer-content">
+      <div class="footer-left">{{ footerText }}</div>
+      <div class="footer-center">
+        Powered by
+        <strong>be3 health tech</strong>
+        <img src="be3.png" alt="Be3 Logo" class="be3-footer-logo">
+      </div>
+      <div class="footer-right">{{ currentTicket ? 'Synchronized' : 'Fetching...' }}</div>
+    </div>
+  </footer>
+</div>
