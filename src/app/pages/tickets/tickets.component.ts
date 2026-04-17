@@ -44,6 +44,7 @@ export class TicketsComponent implements OnInit, OnDestroy {
   departments: any[] = [];
   showDepartmentSelector: boolean = false;
   serviceName: string = '';
+  logoUrl: string = 'coe.png';
   footerText: string = '';
   isBlinking: boolean = false;
   currentTime: string = '';
@@ -90,16 +91,29 @@ export class TicketsComponent implements OnInit, OnDestroy {
     }
   }
 
+  private async ensureAudioContext(): Promise<void> {
+    if (!this.audioContext) {
+      this.audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+    }
+
+    if (this.audioContext.state === 'suspended') {
+      await this.audioContext.resume();
+    }
+  }
+
   toggleDepartmentSelector(): void {
+    this.ensureAudioContext();
     this.showDepartmentSelector = !this.showDepartmentSelector;
     this.cdr.markForCheck();
   }
 
   async changeDepartment(dept: any): Promise<void> {
+    await this.ensureAudioContext();
     if (this.departmentId === dept.id) {
       this.showDepartmentSelector = false;
       return;
     }
+
 
     // 1. Para o polling atual
     this.stopAutoUpdate();
@@ -179,6 +193,7 @@ export class TicketsComponent implements OnInit, OnDestroy {
   }
 
   toggleVoice(): void {
+    this.ensureAudioContext();
     this.voiceEnabled = !this.voiceEnabled;
     localStorage.setItem('voice_enabled', JSON.stringify(this.voiceEnabled));
     this.cdr.markForCheck();
@@ -209,8 +224,21 @@ export class TicketsComponent implements OnInit, OnDestroy {
   }
 
   private loadUserData(): void {
-    this.serviceName = this.authService.getServiceName() || 'Serviço';
+    const serviceAlias = this.authService.getServiceName() || 'coe';
+    this.serviceName = serviceAlias;
     this.footerText = environment.appConfig.footerText;
+
+    const serviceLogos: { [key: string]: string } = {
+      'coe': 'coe.png',
+      'homolog': 'be3.png',
+      'be3': 'be3.png'
+    };
+
+    const aliasKey = serviceAlias.toLowerCase();
+    console.log(aliasKey);
+
+    this.logoUrl = serviceLogos[aliasKey] || 'be3.png';
+    console.log(this.logoUrl);
   }
 
   private loadRouteParams(): void {
@@ -251,6 +279,7 @@ export class TicketsComponent implements OnInit, OnDestroy {
     this.latestCalls = data.latest;
 
     if (hasNewTicket && data.current) {
+      console.log('Nova senha detectada:', data.current.ticketCode);
       this.triggerNotification();
     }
 
@@ -259,6 +288,8 @@ export class TicketsComponent implements OnInit, OnDestroy {
 
   private handlePollError(): void {
     this.failedAttempts++;
+    console.warn('Falha na comunicação com o servidor');
+
 
     if (this.failedAttempts >= this.MAX_RETRY_ATTEMPTS) {
       this.connectionStatus = 'offline';
@@ -325,14 +356,9 @@ export class TicketsComponent implements OnInit, OnDestroy {
 
   private async playNotificationSound(): Promise<void> {
     try {
+      await this.ensureAudioContext();
 
-      if (!this.audioContext) {
-        this.audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
-      }
-
-      if (this.audioContext.state === 'suspended') {
-        await this.audioContext.resume();
-      }
+      if (!this.audioContext) return;
 
       const now = this.audioContext.currentTime;
 
@@ -345,7 +371,7 @@ export class TicketsComponent implements OnInit, OnDestroy {
 
         gainNode.gain.setValueAtTime(0, start);
         gainNode.gain.linearRampToValueAtTime(volume, start + 0.1);
-        gainNode.gain.exponentialRampToValueAtTime(0.001, start + duration);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, start + duration);
 
         osc.connect(gainNode);
         gainNode.connect(this.audioContext!.destination);
@@ -354,9 +380,9 @@ export class TicketsComponent implements OnInit, OnDestroy {
         osc.stop(start + duration);
       };
 
-      // Ding-Dong (E5 -> C5)
-      playTone(659.25, now, 0.8, 0.12);       // E5 (Ding)
-      playTone(523.25, now + 0.35, 1.2, 0.10); // C5 (Dong)
+      // Ding-Dong (E5 -> C5) - Volume aumentado para 0.4
+      playTone(659.25, now, 0.8, 0.40);       // E5 (Ding)
+      playTone(523.25, now + 0.35, 1.2, 0.35); // C5 (Dong)
 
     } catch (synthError) {
       console.log('Audio indisponível ou bloqueado');
@@ -373,11 +399,24 @@ export class TicketsComponent implements OnInit, OnDestroy {
     return call.ticketCode;
   }
 
+  formatCallDateTime(callDateTime?: string): string {
+    if (!callDateTime) {
+      return '--:--';
+    }
+
+    const callTime = new Date(callDateTime);
+    const hours = callTime.getHours().toString().padStart(2, '0');
+    const minutes = callTime.getMinutes().toString().padStart(2, '0');
+
+    return `${hours}:${minutes}`;
+  }
+
   private initializeTheme(): void {
     this.themeService.initializeTheme();
   }
 
   toggleFullscreen(): void {
+    this.ensureAudioContext();
     if (!document.fullscreenElement) {
       document.documentElement.requestFullscreen().catch(err => {
         console.error(`Error attempting to enable fullscreen: ${err.message}`);

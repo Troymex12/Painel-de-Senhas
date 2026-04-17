@@ -4,12 +4,10 @@ import { BehaviorSubject, Observable, firstValueFrom, timer } from 'rxjs';
 import { ConfigService } from './config.service';
 import { SecureStorageService } from './secure-storage.service';
 import { ThemeService } from './theme.service';
-import { 
-  ServiceAliasResponse, 
-  AuthRequest, 
-  AuthResponse, 
+import {
+  AuthRequest,
   LoginUserResponse,
-  AuthConfig 
+  AuthConfig
 } from '@models/auth.models';
 
 @Injectable({
@@ -37,18 +35,16 @@ export class AuthService {
   async login(username: string, password: string, serviceAlias: string): Promise<boolean> {
     try {
       const config = this.configService.getConfig();
-      const serviceData = await this.getServiceData(serviceAlias, config);
       const authData = await this.performAuthentication(
-        username, 
-        password, 
-        serviceData.data.serviceId, 
-        serviceData.data.productId,
+        username,
+        password,
+        serviceAlias,
         config
       );
 
       this.storeTokenData(authData, serviceAlias);
       this.isAuthenticatedSubject.next(true);
-      
+
       return true;
     } catch (error) {
       console.error('Login failed:', error);
@@ -56,66 +52,40 @@ export class AuthService {
     }
   }
 
-  private async getServiceData(alias: string, config: AuthConfig): Promise<ServiceAliasResponse> {
-    const url = `${config.painelResultMdApiUrl}/api/v1/services-panel/alias/${alias}`;
-    
-    try {
-      const response = await firstValueFrom(
-        this.http.get<ServiceAliasResponse>(url)
-      );
-      return response;
-    } catch (error) {
-      throw new Error('Serviço não encontrado. Verifique o código do serviço.');
-    }
-  }
-
   private async performAuthentication(
-    username: string, 
-    password: string, 
-    serviceId: number, 
-    productId: number,
+    username: string,
+    password: string,
+    alias: string,
     config: AuthConfig
-  ): Promise<AuthResponse | LoginUserResponse> {
+  ): Promise<LoginUserResponse> {
     const authRequest: AuthRequest = {
-      userName: username,
+      username: username,
       password: password,
-      serviceId: serviceId,
-      productId: productId
+      alias: alias
     };
 
-    // console.log('PerformAuthentication: Request body:', authRequest);
-
     try {
-      if (config.useAlternativeLogin) {
-        const url = `${config.painelResultMdApiUrl}/api/v1/login/login-user`;
-        // console.log('PerformAuthentication: Chamando endpoint alternativo:', url);
-        return await firstValueFrom(
-          this.http.post<LoginUserResponse>(url, authRequest)
-        );
-      } else {
-        const url = `${config.authorizationApiUrl}/api/v1/Auth/Token`;
-        // console.log('PerformAuthentication: Chamando endpoint padrão:', url);
-        return await firstValueFrom(
-          this.http.post<AuthResponse>(url, authRequest)
-        );
-      }
+      const url = `${config.painelResultMdApiUrl}/api/v1/login/login-user`;
+      return await firstValueFrom(
+        this.http.post<LoginUserResponse>(url, authRequest)
+      );
     } catch (error) {
       console.error('PerformAuthentication: Erro na autenticação:', error);
       throw new Error('Credenciais inválidas ou erro de autenticação.');
     }
   }
 
-  private storeTokenData(authData: AuthResponse | LoginUserResponse, serviceName?: string): void {
+  private storeTokenData(authData: LoginUserResponse, serviceName?: string): void {
     const { token, refreshToken, expiryDate } = authData.data;
-    
+
     this.secureStorage.setItem(this.TOKEN_KEY, token);
     this.secureStorage.setItem(this.REFRESH_TOKEN_KEY, refreshToken);
     this.secureStorage.setItem(this.EXPIRY_KEY, expiryDate);
-    
+
     if (serviceName) {
       this.secureStorage.setItem(this.SERVICE_KEY, serviceName);
     }
-    
+
     this.startTokenRefreshTimer();
   }
 
@@ -145,9 +115,9 @@ export class AuthService {
   private checkStoredToken(): void {
     const token = this.getToken();
     const isValid = token && !this.isTokenExpired();
-    
+
     this.isAuthenticatedSubject.next(!!isValid);
-    
+
     if (!isValid && token) {
       this.logout();
     } else if (isValid) {
@@ -168,45 +138,45 @@ export class AuthService {
           return new Error('Erro de conexão. Verifique sua internet e tente novamente.');
       }
     }
-    
+
     return error instanceof Error ? error : new Error('Erro desconhecido durante a autenticação.');
   }
 
   private isRefreshing = false;
-  
+
   async refreshAuthToken(): Promise<boolean> {
     if (this.isRefreshing) {
       return false;
     }
-    
+
     const currentToken = this.getToken();
     const refreshToken = this.getRefreshToken();
-    
+
     if (!currentToken || !refreshToken) {
       return false;
     }
 
     this.isRefreshing = true;
-    
+
     try {
       const config = this.configService.getConfig();
-      const url = `${config.authorizationApiUrl}/api/v1/Auth/RefreshToken`;
-      
+      const url = `${config.painelResultMdApiUrl}/api/v1/login/refresh-token`;
+
       const requestBody = {
         token: currentToken,
         refreshToken: refreshToken
       };
-      
+
       const response = await firstValueFrom(
-        this.http.post<AuthResponse>(url, requestBody)
+        this.http.post<LoginUserResponse>(url, requestBody)
       );
 
       this.storeTokenDataWithoutTimer(response);
       this.isAuthenticatedSubject.next(true);
       this.startTokenRefreshTimer();
-      
+
       return true;
-      
+
     } catch (error) {
       console.error('Token refresh failed:', error);
       this.logout();
@@ -215,14 +185,14 @@ export class AuthService {
       this.isRefreshing = false;
     }
   }
-  
-  private storeTokenDataWithoutTimer(authData: AuthResponse | LoginUserResponse, serviceName?: string): void {
+
+  private storeTokenDataWithoutTimer(authData: LoginUserResponse, serviceName?: string): void {
     const { token, refreshToken, expiryDate } = authData.data;
-    
+
     this.secureStorage.setItem(this.TOKEN_KEY, token);
     this.secureStorage.setItem(this.REFRESH_TOKEN_KEY, refreshToken);
     this.secureStorage.setItem(this.EXPIRY_KEY, expiryDate);
-    
+
     if (serviceName) {
       this.secureStorage.setItem(this.SERVICE_KEY, serviceName);
     }
@@ -230,21 +200,21 @@ export class AuthService {
 
   private startTokenRefreshTimer(): void {
     this.stopTokenRefreshTimer();
-    
+
     const tokenExpiry = this.secureStorage.getTokenExpiry();
     if (!tokenExpiry) return;
-    
+
     const now = new Date().getTime();
     const expiryTime = tokenExpiry.getTime();
     const refreshTime = expiryTime - (10 * 60 * 1000);
     const timeUntilRefresh = refreshTime - now;
     const daysUntilExpiry = Math.round(timeUntilRefresh / (1000 * 60 * 60 * 24));
-    
+
     // Não configura timer para tokens com mais de 1 dia de validade
     if (daysUntilExpiry > 1) {
       return;
     }
-    
+
     // Só configura timer se faltam mais de 1 minuto para o refresh
     if (timeUntilRefresh > 60000 && timeUntilRefresh < (24 * 60 * 60 * 1000)) {
       this.refreshTimer = timer(timeUntilRefresh).subscribe(async () => {

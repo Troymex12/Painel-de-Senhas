@@ -3,6 +3,7 @@ export interface Ticket {
   localName: string;
   departmentDescription?: string;
   timestamp?: string;
+  callDateTime?: string;
 }
 
 export interface CurrentTicketResponse {

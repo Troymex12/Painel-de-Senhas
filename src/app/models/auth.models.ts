@@ -7,24 +7,11 @@ export interface ServiceAliasResponse {
 }
 
 export interface AuthRequest {
-  userName: string;
+  username: string;
   password: string;
-  serviceId: number;
-  productId: number;
+  alias: string;
 }
 
-export interface AuthResponse {
-  data: {
-    token: string;
-    refreshToken: string;
-    expiryDate: string;
-  };
-  operationResponse?: {
-    operationStatus: boolean;
-    statusCode: number;
-    statusMessage: string;
-  };
-}
 
 export interface LoginUserResponse {
   data: {
@@ -36,6 +23,4 @@ export interface LoginUserResponse {
 
 export interface AuthConfig {
   painelResultMdApiUrl: string;
-  authorizationApiUrl: string;
-  useAlternativeLogin: boolean;
 }

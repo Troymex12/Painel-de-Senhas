@@ -9,7 +9,7 @@
   <header class="panel-header">
     <div class="header-left">
       <div class="brand-logo">
-        <img src="coe.png" alt="COE Logo">
+        <img [src]="logoUrl" [alt]="serviceName + ' Logo'">
       </div>
     </div>
 
@@ -106,7 +106,7 @@
             </div>
             <div class="history-right">
               <mat-icon>schedule</mat-icon>
-              <span>{{ call.timestamp || 'Agora' }}</span>
+              <span>{{ formatCallDateTime(call.callDateTime) }}</span>
             </div>
           </div>
 

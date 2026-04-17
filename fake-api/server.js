@@ -9,10 +9,10 @@ app.use(express.json());
 // Mock Data
 let currentTicketIndex = 0;
 const tickets = [
-  { ticketCode: 'P010', localName: 'Consultório 01' },
+  { ticketCode: 'PO10', localName: 'Consultório 01' },
   { ticketCode: 'A055', localName: 'Consultório 03' },
   { ticketCode: 'C102', localName: 'Triagem Principal' },
-  { ticketCode: 'P011', localName: 'Consultório 01' },
+  { ticketCode: 'PO11', localName: 'Consultório 01' },
 ];
 
 // Automatização: Muda a senha a cada 10 segundos no servidor
